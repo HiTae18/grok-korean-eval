@@ -1,0 +1,62 @@
+# Methodology and definitions
+
+## Pairs
+
+- **Flip**: a small wording change alters the meaning, so the correct answer must change.
+- **Hold**: the wording changes but the meaning does not, so the correct answer must stay the same.
+- A pair passes only if both of its items are correct. A wrong, unparsed, or missing response on either item fails the pair.
+
+## Metrics
+
+Every rate is reported with its numerator and denominator.
+
+| Metric | Numerator | Denominator |
+| --- | --- | --- |
+| Response rate | items with a non-blank response | all items |
+| Valid answer rate | responses parsed as A, B, or C | items with a non-blank response |
+| Accuracy | correct answers | responses parsed as A, B, or C |
+| Overall success rate | correct answers | all items |
+| Pair pass rate (all, flip, hold) | pairs with both items correct | all pairs of that type |
+
+When a denominator is 0, the rate is `N/A (0/0)` in reports and `null` in JSON. It is never shown as 0%.
+
+Accuracy ignores missing and unparsed responses, so read it together with the overall success rate.
+
+## Response parsing
+
+The prompt asks for one letter. The parser accepts a whole response that is either:
+
+- a single letter, optionally bracketed or bold: `A`, `(b)`, `**C**`, `B.`
+- a short answer statement: `정답: B`, `답은 B입니다.`, `The answer is B.`
+
+Full-width letters are normalized. Everything else is `unparsed`, including `A 또는 B`, `B. <choice text>`, and an explanation that contains a letter. The parser does not guess.
+
+## Collection and scoring
+
+`gke run` first writes every response to `raw.jsonl`, then reads that file back to score it. Each record stores the dataset's SHA-256 (line endings normalized). Scoring stops with an error if the dataset has changed, or if items are missing, unknown, or duplicated. An existing `raw.jsonl` is never overwritten.
+
+Latency and cost are `null` in `raw.jsonl` and `N/A` in reports unless they were measured for every item.
+
+## Dataset validation
+
+`gke validate` exits with 1 on any violation and names the item id. It uses the line number when a record has no readable id. It checks:
+
+- **Schema**: required fields, allowed values, no unknown fields, non-blank text, three distinct choices.
+- **Rationale**: `rationale_ko` and `rationale_en` are present and non-blank.
+- **Duplicate ids**.
+- **Pairs**: exactly 2 items with the same category and pair type, and different prompts.
+  - Flip: both the correct letter and the correct choice text differ. Otherwise a model that always answers the same letter could pass.
+  - Hold: the correct choice text is the same. Its letter may differ, so choices can be reordered.
+- **Answer distribution**: with 12 or more items, each letter must be the answer for 20% to 50% of them. With fewer items, counts are printed but not enforced, because one pair cannot cover three letters.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Success |
+| 1 | Dataset violation |
+| 2 | Usage error, including `gke run` without `--mock` and an output directory that already has `raw.jsonl` |
+
+## Mock runs
+
+`gke run --mock` applies scripted behaviors to items in file order and repeats the list when it runs out. The default is `correct,wrong,malformed,no_response`. The two seed items therefore only reach the first two; use `--mock-script malformed,no_response` to see the others.

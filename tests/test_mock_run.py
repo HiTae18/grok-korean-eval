@@ -1,0 +1,102 @@
+import json
+
+import pytest
+from conftest import SEED
+from typer.testing import CliRunner
+
+from grok_korean_eval.cli import app
+from grok_korean_eval.report import MOCK_BANNER, load_raw, score_raw
+from grok_korean_eval.validation import validate_file
+
+runner = CliRunner()
+
+
+def run_mock(out, *extra):
+    return runner.invoke(app, ["run", str(SEED), "--mock", "--out", str(out), *extra])
+
+
+def test_all_four_behaviors(tmp_path, make_item, jsonl):
+    dataset = tmp_path / "four.jsonl"
+    rows = [
+        make_item(f"{p}-{side}", p, answer=answer)
+        for p in ("p1", "p2")
+        for side, answer in (("a", "A"), ("b", "B"))
+    ]
+    dataset.write_text(jsonl(rows), encoding="utf-8")
+    out = tmp_path / "out"
+    result = runner.invoke(app, ["run", str(dataset), "--mock", "--out", str(out)])
+    assert result.exit_code == 0, result.output
+    summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    assert [i["outcome"] for i in summary["items"]] == [
+        "correct",
+        "wrong",
+        "unparsed",
+        "no_response",
+    ]
+
+
+def test_reports_carry_banner_and_na(tmp_path):
+    result = run_mock(tmp_path)
+    assert result.exit_code == 0, result.output
+    report = (tmp_path / "report.md").read_text(encoding="utf-8")
+    summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    assert MOCK_BANNER in report
+    assert MOCK_BANNER in result.output
+    assert summary["mock"] is True and summary["banner"] == MOCK_BANNER
+    assert "- Latency: N/A" in report
+    assert "- Cost: N/A" in report
+
+
+def test_raw_keeps_korean_and_no_invented_measurements(tmp_path):
+    run_mock(tmp_path, "--mock-script", "malformed")
+    raw = tmp_path / "raw.jsonl"
+    assert "지영 씨만 왔어요" in raw.read_bytes().decode("utf-8")
+    for record in load_raw(raw):
+        assert record.response_text == "잘 모르겠습니다."
+        assert record.latency_ms is None and record.cost_usd is None
+
+
+def test_scoring_uses_the_saved_file(tmp_path):
+    run_mock(tmp_path, "--mock-script", "correct")
+    raw = tmp_path / "raw.jsonl"
+    dataset = validate_file(SEED)
+    result, _ = score_raw(raw, dataset.items, dataset.sha256)
+    assert result.metrics.flip_pair_pass_rate.value == 1
+
+    text = raw.read_text(encoding="utf-8")
+    raw.write_text(
+        text.replace('"response_text":"B"', '"response_text":"C"'), encoding="utf-8"
+    )
+    result, _ = score_raw(raw, dataset.items, dataset.sha256)
+    assert result.metrics.flip_pair_pass_rate.value == 0
+
+    with pytest.raises(ValueError, match="different dataset"):
+        score_raw(raw, dataset.items, "other")
+
+
+def test_existing_raw_is_not_overwritten(tmp_path):
+    run_mock(tmp_path)
+    before = (tmp_path / "raw.jsonl").read_bytes()
+    assert run_mock(tmp_path, "--mock-script", "wrong").exit_code == 2
+    assert (tmp_path / "raw.jsonl").read_bytes() == before
+
+
+def test_without_mock_exits_2_and_writes_nothing(tmp_path):
+    out = tmp_path / "out"
+    result = runner.invoke(app, ["run", str(SEED), "--out", str(out)])
+    assert result.exit_code == 2
+    assert "not implemented" in result.output
+    assert not out.exists()
+
+
+def test_unknown_behavior_is_rejected(tmp_path):
+    assert run_mock(tmp_path / "out", "--mock-script", "correct,oops").exit_code == 2
+
+
+def test_invalid_dataset_stops_the_run(tmp_path, make_item, jsonl):
+    dataset = tmp_path / "bad.jsonl"
+    dataset.write_text(jsonl([make_item()]), encoding="utf-8")
+    out = tmp_path / "out"
+    result = runner.invoke(app, ["run", str(dataset), "--mock", "--out", str(out)])
+    assert result.exit_code == 1
+    assert not out.exists()
