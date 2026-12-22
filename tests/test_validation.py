@@ -1,10 +1,13 @@
 import json
+from collections import Counter
+from typing import get_args
 
 import pytest
 from conftest import SEED
 from typer.testing import CliRunner
 
 from grok_korean_eval.cli import app
+from grok_korean_eval.schema import Category
 from grok_korean_eval.validation import validate_file, validate_text
 
 
@@ -17,12 +20,22 @@ def pair(make_item):
     return [make_item("p1-a"), make_item("p1-b", answer="B")]
 
 
-def test_seed_is_one_draft_particles_pair():
+def test_dataset_has_three_mixed_pairs_per_category():
     result = validate_file(SEED)
-    assert result.ok
-    assert len(result.items) == 2
-    assert {i.category for i in result.items} == {"particles"}
-    assert {i.review_status for i in result.items} == {"draft"}
+    assert result.ok, result.violations
+    assert len(result.items) == 36
+    pairs = {i.pair_id: (i.category, i.pair_type) for i in result.items}
+    assert Counter(pairs.values()) == {
+        (category, pair_type): count
+        for category in get_args(Category)
+        for pair_type, count in (("flip", 2), ("hold", 1))
+    }
+
+
+def test_pair_members_share_the_same_choices():
+    choices = {}
+    for item in validate_file(SEED).items:
+        assert choices.setdefault(item.pair_id, item.choices) == item.choices
 
 
 def test_valid_pair(pair, jsonl):

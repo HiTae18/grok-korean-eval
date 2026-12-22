@@ -61,14 +61,16 @@ def test_scoring_uses_the_saved_file(tmp_path):
     raw = tmp_path / "raw.jsonl"
     dataset = validate_file(SEED)
     result, _ = score_raw(raw, dataset.items, dataset.sha256)
-    assert result.metrics.flip_pair_pass_rate.value == 1
+    flip = result.metrics.flip_pair_pass_rate
+    assert flip.numerator == flip.denominator == 12
 
     text = raw.read_text(encoding="utf-8")
+    # The first "B" belongs to a flip pair, so exactly that pair must now fail.
     raw.write_text(
-        text.replace('"response_text":"B"', '"response_text":"C"'), encoding="utf-8"
+        text.replace('"response_text":"B"', '"response_text":"C"', 1), encoding="utf-8"
     )
     result, _ = score_raw(raw, dataset.items, dataset.sha256)
-    assert result.metrics.flip_pair_pass_rate.value == 0
+    assert result.metrics.flip_pair_pass_rate.numerator == 11
 
     with pytest.raises(ValueError, match="different dataset"):
         score_raw(raw, dataset.items, "other")

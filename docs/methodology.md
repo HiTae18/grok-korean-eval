@@ -6,6 +6,12 @@
 - **Hold**: the wording changes but the meaning does not, so the correct answer must stay the same.
 - A pair passes only if both of its items are correct. A wrong, unparsed, or missing response on either item fails the pair.
 
+In the current dataset both items of a pair have identical choices in the same order, so only the prompt differs. Each category has 2 flip pairs and 1 hold pair.
+
+## Review status
+
+Every item starts as `draft`. Only a human reviewer sets `reviewed`. Results on draft items must be described as provisional.
+
 ## Metrics
 
 Every rate is reported with its numerator and denominator.
@@ -59,4 +65,4 @@ Latency and cost are `null` in `raw.jsonl` and `N/A` in reports unless they were
 
 ## Mock runs
 
-`gke run --mock` applies scripted behaviors to items in file order and repeats the list when it runs out. The default is `correct,wrong,malformed,no_response`. The two seed items therefore only reach the first two; use `--mock-script malformed,no_response` to see the others.
+`gke run --mock` applies scripted behaviors to items in file order and repeats the list when it runs out. The default is `correct,wrong,malformed,no_response`. Each pair therefore gets either `correct,wrong` or `malformed,no_response`, so no pair passes by default; use `--mock-script correct` to see every pair pass.
