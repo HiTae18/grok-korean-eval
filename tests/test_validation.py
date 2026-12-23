@@ -95,6 +95,33 @@ def test_hold_compares_choice_text_not_letter(pair, jsonl):
 
 
 @pytest.mark.parametrize(
+    ("pair_type", "second"),
+    [
+        # Different letters, same text.
+        ("flip", {"answer": "B", "choices": {"A": "나", "B": "가", "C": "다"}}),
+        # Same letter, different text.
+        ("hold", {"answer": "A", "choices": {"A": "나", "B": "가", "C": "다"}}),
+    ],
+)
+def test_pair_check_follows_choice_text_and_names_the_pair(
+    make_item, jsonl, tmp_path, pair_type, second
+):
+    rows = [
+        make_item("first", "pair-x", pair_type=pair_type),
+        make_item("second", "pair-x", pair_type=pair_type, **second),
+    ]
+    result = validate_text(jsonl(rows))
+    assert rules(result) == {("first, second", "pair")}
+    assert "pair-x" in result.violations[0].message
+
+    path = tmp_path / "bad.jsonl"
+    path.write_text(jsonl(rows), encoding="utf-8")
+    cli = CliRunner().invoke(app, ["validate", str(path)])
+    assert cli.exit_code == 1
+    assert "pair-x" in cli.output
+
+
+@pytest.mark.parametrize(
     "change",
     [{"category": "honorifics"}, {"pair_type": "hold"}, {"prompt_ko": "질문 p1-a"}],
 )
