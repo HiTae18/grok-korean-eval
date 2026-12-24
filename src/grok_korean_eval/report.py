@@ -79,6 +79,17 @@ def render_markdown(result: Score, records: Sequence[RawRecord]) -> str:
         f"| {label} | {getattr(result.metrics, name)} |"
         for name, label in METRIC_LABELS.items()
     ]
+    # The source label is repeated here so a copied table still shows it.
+    source = source_banner(records).split(" - ")[0]
+    lines += [
+        "",
+        f"| Category ({source}) | Correct / all items | Passed / all pairs |",
+        "| --- | --- | --- |",
+    ]
+    lines += [
+        f"| {category} | {m.overall_success_rate} | {m.pair_pass_rate} |"
+        for category, m in result.categories.items()
+    ]
     lines += [
         "",
         "| Item | Pair type | Expected | Parsed | Outcome |",

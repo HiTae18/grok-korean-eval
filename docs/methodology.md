@@ -24,6 +24,8 @@ Every rate is reported with its numerator and denominator.
 | Overall success rate | correct answers | all items |
 | Pair pass rate (all, flip, hold) | pairs with both items correct | all pairs of that type |
 
+The overall success rate and the pair pass rate are also reported for each of the six categories, under `categories` in `summary.json` and in a table in `report.md`. The definitions are the same, counting only that category's items and pairs. The table header repeats the source label (`MOCK RUN` or `UNVERIFIED SOURCE`).
+
 When a denominator is 0, the rate is `N/A (0/0)` in reports and `null` in JSON. It is never shown as 0%.
 
 Accuracy ignores missing and unparsed responses, so read it together with the overall success rate.

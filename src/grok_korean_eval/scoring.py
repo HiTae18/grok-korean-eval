@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, computed_field
 
-from .schema import Item, Letter, PairType
+from .schema import CATEGORIES, Category, Item, Letter, PairType
 
 UNPARSED = "unparsed"
 Outcome = Literal["correct", "wrong", "unparsed", "no_response"]
@@ -61,8 +61,14 @@ class Metrics(BaseModel):
     hold_pair_pass_rate: Rate
 
 
+class CategoryMetrics(BaseModel):
+    overall_success_rate: Rate
+    pair_pass_rate: Rate
+
+
 class Score(BaseModel):
     metrics: Metrics
+    categories: dict[Category, CategoryMetrics]
     items: list[ItemScore]
 
 
@@ -85,6 +91,21 @@ def score_item(item: Item, response: str | None) -> ItemScore:
     )
 
 
+def _success_rate(scored: Sequence[ItemScore]) -> Rate:
+    correct = sum(s.outcome == "correct" for s in scored)
+    return Rate(numerator=correct, denominator=len(scored))
+
+
+def _pair_rate(scored: Sequence[ItemScore]) -> Rate:
+    pairs: dict[str, list[ItemScore]] = {}
+    for s in scored:
+        pairs.setdefault(s.pair_id, []).append(s)
+    passed = sum(
+        all(m.outcome == "correct" for m in members) for members in pairs.values()
+    )
+    return Rate(numerator=passed, denominator=len(pairs))
+
+
 def score(items: Sequence[Item], responses: Mapping[str, str | None]) -> Score:
     """Score a validated dataset. `responses` must cover exactly its item ids."""
     expected_ids = {item.id for item in items}
@@ -99,28 +120,26 @@ def score(items: Sequence[Item], responses: Mapping[str, str | None]) -> Score:
     valid = sum(s.outcome in ("correct", "wrong") for s in scored)
     correct = sum(s.outcome == "correct" for s in scored)
 
-    pairs: dict[str, list[ItemScore]] = {}
-    for s in scored:
-        pairs.setdefault(s.pair_id, []).append(s)
-
-    def pair_rate(pair_type: PairType | None = None) -> Rate:
-        chosen = [
-            members
-            for members in pairs.values()
-            if pair_type is None or members[0].pair_type == pair_type
-        ]
-        passed = sum(all(m.outcome == "correct" for m in members) for members in chosen)
-        return Rate(numerator=passed, denominator=len(chosen))
+    by_category: dict[Category, list[ItemScore]] = {c: [] for c in CATEGORIES}
+    for item, s in zip(items, scored):
+        by_category[item.category].append(s)
 
     return Score(
         metrics=Metrics(
             response_rate=Rate(numerator=responded, denominator=total),
             valid_answer_rate=Rate(numerator=valid, denominator=responded),
             accuracy=Rate(numerator=correct, denominator=valid),
-            overall_success_rate=Rate(numerator=correct, denominator=total),
-            pair_pass_rate=pair_rate(),
-            flip_pair_pass_rate=pair_rate("flip"),
-            hold_pair_pass_rate=pair_rate("hold"),
+            overall_success_rate=_success_rate(scored),
+            pair_pass_rate=_pair_rate(scored),
+            flip_pair_pass_rate=_pair_rate([s for s in scored if s.pair_type == "flip"]),
+            hold_pair_pass_rate=_pair_rate([s for s in scored if s.pair_type == "hold"]),
         ),
+        categories={
+            category: CategoryMetrics(
+                overall_success_rate=_success_rate(members),
+                pair_pass_rate=_pair_rate(members),
+            )
+            for category, members in by_category.items()
+        },
         items=scored,
     )

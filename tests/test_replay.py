@@ -52,6 +52,20 @@ def test_mock_replay_matches_the_original(original, tmp_path):
     assert {p.name: p.read_bytes() for p in original.iterdir()} == before
 
 
+def test_replay_keeps_the_category_breakdown(tmp_path):
+    first, second = tmp_path / "original", tmp_path / "replay"
+    script = "correct,correct,correct,wrong,wrong"
+    args = ["run", str(SEED), "--mock", "--mock-script", script, "--out", str(first)]
+    assert runner.invoke(app, args).exit_code == 0
+    assert replay(first / "raw.jsonl", second).exit_code == 0
+    before, after = (
+        json.loads((out / "summary.json").read_text(encoding="utf-8"))["categories"]
+        for out in (first, second)
+    )
+    assert after == before
+    assert any(c["pair_pass_rate"]["numerator"] for c in after.values())
+
+
 def add_unknown(rows):
     return [*rows, rows[0] | {"item_id": "zzz-001-a"}], "zzz-001-a"
 
@@ -107,6 +121,8 @@ def test_unknown_source_is_not_presented_as_real(rows, edited, tmp_path, mock):
     assert UNVERIFIED_BANNER in result.output
     assert UNVERIFIED_BANNER in (out / "report.md").read_text(encoding="utf-8")
     summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    report = (out / "report.md").read_text(encoding="utf-8")
+    assert "| Category (UNVERIFIED SOURCE) |" in report
     assert summary["mock"] is None and summary["banner"] == UNVERIFIED_BANNER
 
 

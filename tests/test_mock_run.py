@@ -6,6 +6,7 @@ from typer.testing import CliRunner
 
 from grok_korean_eval.cli import app
 from grok_korean_eval.report import MOCK_BANNER, load_raw, score_raw
+from grok_korean_eval.schema import CATEGORIES
 from grok_korean_eval.validation import validate_file
 
 runner = CliRunner()
@@ -45,6 +46,31 @@ def test_reports_carry_banner_and_na(tmp_path):
     assert summary["mock"] is True and summary["banner"] == MOCK_BANNER
     assert "- Latency: N/A" in report
     assert "- Cost: N/A" in report
+
+
+# The second script makes some pairs pass, and differs between categories.
+@pytest.mark.parametrize(
+    "script", ["correct,wrong,malformed,no_response", "correct,correct,correct,wrong,wrong"]
+)
+def test_category_breakdown_adds_up_to_the_totals(tmp_path, script):
+    result = run_mock(tmp_path, "--mock-script", script)
+    assert result.exit_code == 0, result.output
+    summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    report = (tmp_path / "report.md").read_text(encoding="utf-8")
+    categories = summary["categories"]
+    assert tuple(categories) == CATEGORIES
+    for name in ("overall_success_rate", "pair_pass_rate"):
+        for part in ("numerator", "denominator"):
+            total = sum(c[name][part] for c in categories.values())
+            assert total == summary["metrics"][name][part]
+
+    assert "| Category (MOCK RUN) |" in report
+    for category, rates in categories.items():
+        items, pairs = rates["overall_success_rate"], rates["pair_pass_rate"]
+        assert (items["denominator"], pairs["denominator"]) == (6, 3)
+        row = next(x for x in report.splitlines() if x.startswith(f"| {category} |"))
+        assert f"({items['numerator']}/6)" in row
+        assert f"({pairs['numerator']}/3)" in row
 
 
 def test_raw_keeps_korean_and_no_invented_measurements(tmp_path):

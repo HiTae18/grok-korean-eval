@@ -1,6 +1,6 @@
 """Dataset schema."""
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
@@ -15,6 +15,7 @@ Category = Literal[
     "indirect_intent",
     "uncertainty",
 ]
+CATEGORIES: tuple[Category, ...] = get_args(Category)
 NonBlank = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
