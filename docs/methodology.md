@@ -39,7 +39,11 @@ Full-width letters are normalized. Everything else is `unparsed`, including `A ë
 
 ## Collection and scoring
 
-`gke run` first writes every response to `raw.jsonl`, then reads that file back to score it. Each record stores the dataset's SHA-256 (line endings normalized). Scoring stops with an error if the dataset has changed, or if items are missing, unknown, or duplicated. An existing `raw.jsonl` is never overwritten.
+`gke run` first writes every response to `raw.jsonl`, then reads that file back to score it. Each record stores the dataset's SHA-256 (line endings normalized). Scoring stops with an error if the dataset has changed, or if items are missing, unknown, or duplicated; the error names those ids. Neither command writes to a directory that already has `raw.jsonl`, `summary.json`, or `report.md`.
+
+`gke replay <raw.jsonl>` scores a saved file again with the current parser and scoring code. It makes no network calls and does not copy or change the source file. The dataset must be the version the responses were collected with; pass `--dataset` if it is not `data/dataset.jsonl`.
+
+If any record is marked `mock: true`, the reports carry the MOCK banner. Otherwise they carry an UNVERIFIED SOURCE banner and `summary.json` has `"mock": null`. This includes `mock: false`: real runs are not implemented yet, so the harness cannot have written that value.
 
 Latency and cost are `null` in `raw.jsonl` and `N/A` in reports unless they were measured for every item.
 
@@ -60,8 +64,8 @@ Latency and cost are `null` in `raw.jsonl` and `N/A` in reports unless they were
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
-| 1 | Dataset violation |
-| 2 | Usage error, including `gke run` without `--mock` and an output directory that already has `raw.jsonl` |
+| 1 | Dataset violation, or a `raw.jsonl` that `gke replay` cannot read or match to the dataset |
+| 2 | Usage error, including `gke run` without `--mock` and an output directory that already has results |
 
 ## Mock runs
 

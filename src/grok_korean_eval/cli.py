@@ -39,6 +39,19 @@ def _validate_or_exit(dataset: Path) -> ValidationResult:
     return result
 
 
+def _prepare_out_dir(out: Path | None, kind: str) -> Path:
+    """Create the output directory, refusing one that already holds results."""
+    out_dir = out or Path("runs") / f"{datetime.now(UTC):%Y%m%dT%H%M%S%fZ}-{kind}"
+    for name in ("raw.jsonl", "summary.json", "report.md"):
+        if (out_dir / name).exists():
+            typer.echo(
+                f"{out_dir / name} already exists; choose another --out.", err=True
+            )
+            raise typer.Exit(2)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    return out_dir
+
+
 @app.command()
 def validate(dataset: DatasetArg = DEFAULT_DATASET) -> None:
     """Check the dataset; exit 1 if anything is wrong."""
@@ -66,7 +79,10 @@ def run(
         typer.Option(help="Comma-separated behaviors, repeated over the items."),
     ] = ",".join(BEHAVIORS),
     out: Annotated[
-        Path | None, typer.Option(help="Output directory. Default: runs/<UTC time>-mock")
+        Path | None,
+        typer.Option(
+            file_okay=False, help="Output directory. Default: runs/<UTC time>-mock"
+        ),
     ] = None,
 ) -> None:
     """Collect responses into raw.jsonl, then score that file."""
@@ -84,14 +100,37 @@ def run(
         )
 
     validated = _validate_or_exit(dataset)
-    out_dir = out or Path("runs") / f"{datetime.now(UTC):%Y%m%dT%H%M%S%fZ}-mock"
+    out_dir = _prepare_out_dir(out, "mock")
     raw_path = out_dir / "raw.jsonl"
-    if raw_path.exists():
-        typer.echo(f"{raw_path} already exists; choose another --out.", err=True)
-        raise typer.Exit(2)
-    out_dir.mkdir(parents=True, exist_ok=True)
 
     collect_mock(validated.items, validated.sha256, script, raw_path)
     result, records = score_raw(raw_path, validated.items, validated.sha256)
+    typer.echo(write_reports(out_dir, result, records))
+    typer.echo(f"Wrote {out_dir}")
+
+
+@app.command()
+def replay(
+    raw: Annotated[
+        Path, typer.Argument(exists=True, dir_okay=False, help="Saved raw.jsonl.")
+    ],
+    dataset: Annotated[
+        Path, typer.Option(exists=True, dir_okay=False, help="Dataset JSONL file.")
+    ] = DEFAULT_DATASET,
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            file_okay=False, help="Output directory. Default: runs/<UTC time>-replay"
+        ),
+    ] = None,
+) -> None:
+    """Score a saved raw.jsonl again without calling a model."""
+    validated = _validate_or_exit(dataset)
+    try:
+        result, records = score_raw(raw, validated.items, validated.sha256)
+    except ValueError as exc:
+        typer.echo(f"FAILED: {raw}: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    out_dir = _prepare_out_dir(out, "replay")
     typer.echo(write_reports(out_dir, result, records))
     typer.echo(f"Wrote {out_dir}")

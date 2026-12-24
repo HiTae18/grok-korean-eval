@@ -32,6 +32,8 @@ uv run pytest
 
 `gke run --mock` replays scripted responses and calls no model. It writes `raw.jsonl`, `summary.json`, and `report.md` to a new folder in `runs/`.
 
+To score a saved run again without calling a model, use `uv run gke replay runs/<run>/raw.jsonl --out runs/<new-folder>`. It writes a new `summary.json` and `report.md`, leaves the original files alone, and stops if any item is unknown, duplicated, or missing. Replays of mock runs keep the MOCK banner; any other source is labeled unverified.
+
 ### Mock demo output
 
 **This is a demo of the report format, not a model score.** Excerpt; the script cycles through a correct answer, a wrong answer, a malformed answer, and no response, so the numbers follow from the script alone.

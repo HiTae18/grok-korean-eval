@@ -18,7 +18,7 @@ class RawRecord(BaseModel):
 
     item_id: str
     dataset_sha256: str
-    mock: bool
+    mock: bool | None = None  # None means the file does not say
     model: str
     prompt: str
     response_text: str | None
