@@ -96,14 +96,21 @@ def _success_rate(scored: Sequence[ItemScore]) -> Rate:
     return Rate(numerator=correct, denominator=len(scored))
 
 
-def _pair_rate(scored: Sequence[ItemScore]) -> Rate:
+def failed_pairs(scored: Sequence[ItemScore]) -> list[list[ItemScore]]:
+    """The members of each pair that did not pass, in dataset order."""
     pairs: dict[str, list[ItemScore]] = {}
     for s in scored:
         pairs.setdefault(s.pair_id, []).append(s)
-    passed = sum(
-        all(m.outcome == "correct" for m in members) for members in pairs.values()
-    )
-    return Rate(numerator=passed, denominator=len(pairs))
+    return [
+        members
+        for members in pairs.values()
+        if any(m.outcome != "correct" for m in members)
+    ]
+
+
+def _pair_rate(scored: Sequence[ItemScore]) -> Rate:
+    total = len({s.pair_id for s in scored})
+    return Rate(numerator=total - len(failed_pairs(scored)), denominator=total)
 
 
 def score(items: Sequence[Item], responses: Mapping[str, str | None]) -> Score:

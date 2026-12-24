@@ -73,6 +73,52 @@ def test_category_breakdown_adds_up_to_the_totals(tmp_path, script):
         assert f"({pairs['numerator']}/3)" in row
 
 
+def failed_section(out):
+    report = (out / "report.md").read_text(encoding="utf-8")
+    return report.partition("## Failed pairs (MOCK RUN)\n")[2].strip().splitlines()
+
+
+def test_failed_pairs_are_listed_with_both_items(tmp_path):
+    result = run_mock(tmp_path)
+    assert result.exit_code == 0, result.output
+    section = failed_section(tmp_path)
+    assert section[0].startswith("18/18 pairs")
+    assert "not evidence of a weakness in any model" in section[0]
+    assert section[2].startswith("| Failed pair (MOCK RUN) |")
+    rows = section[4:]
+    assert len(rows) == 18
+    assert rows[0] == (
+        "| grounded_facts-001 | grounded_facts | flip "
+        "| grounded_facts-001-a: expected A, response A "
+        "| grounded_facts-001-b: expected B, response A |"
+    )
+    assert rows[1] == (
+        "| grounded_facts-002 | grounded_facts | flip "
+        "| grounded_facts-002-a: expected C, response unparsed "
+        "| grounded_facts-002-b: expected A, response no_response |"
+    )
+    assert sum("| hold |" in row for row in rows) == 6
+    summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    assert set(summary) == {
+        "mock", "banner", "dataset_sha256", "metrics", "categories", "items"
+    }
+    assert set(summary["items"][0]) == {
+        "item_id", "pair_id", "pair_type", "expected", "parsed", "outcome"
+    }
+
+
+def test_passed_pairs_are_left_out_of_the_failed_list(tmp_path):
+    run_mock(tmp_path, "--mock-script", "correct,correct,correct,wrong")
+    rows = failed_section(tmp_path)[4:]
+    assert len(rows) == 9
+    assert not any(row.startswith("| grounded_facts-001 |") for row in rows)
+
+
+def test_no_failed_pairs_is_one_line(tmp_path):
+    run_mock(tmp_path, "--mock-script", "correct")
+    assert failed_section(tmp_path) == ["No failed pairs (0/18)."]
+
+
 def test_raw_keeps_korean_and_no_invented_measurements(tmp_path):
     run_mock(tmp_path, "--mock-script", "malformed")
     raw = tmp_path / "raw.jsonl"

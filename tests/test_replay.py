@@ -66,6 +66,22 @@ def test_replay_keeps_the_category_breakdown(tmp_path):
     assert any(c["pair_pass_rate"]["numerator"] for c in after.values())
 
 
+def test_replay_keeps_the_failed_pairs(tmp_path):
+    first, second = tmp_path / "original", tmp_path / "replay"
+    script = "correct,correct,wrong,malformed,no_response"
+    args = ["run", str(SEED), "--mock", "--mock-script", script, "--out", str(first)]
+    assert runner.invoke(app, args).exit_code == 0
+    assert replay(first / "raw.jsonl", second).exit_code == 0
+    before, after = (
+        (out / "report.md")
+        .read_text(encoding="utf-8")
+        .partition("## Failed pairs (MOCK RUN)")[2]
+        for out in (first, second)
+    )
+    assert "| grounded_facts-002 |" in before
+    assert after == before
+
+
 def add_unknown(rows):
     return [*rows, rows[0] | {"item_id": "zzz-001-a"}], "zzz-001-a"
 
@@ -123,6 +139,8 @@ def test_unknown_source_is_not_presented_as_real(rows, edited, tmp_path, mock):
     summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
     report = (out / "report.md").read_text(encoding="utf-8")
     assert "| Category (UNVERIFIED SOURCE) |" in report
+    assert "## Failed pairs (UNVERIFIED SOURCE)" in report
+    assert "MOCK" not in report
     assert summary["mock"] is None and summary["banner"] == UNVERIFIED_BANNER
 
 

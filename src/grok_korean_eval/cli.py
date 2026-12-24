@@ -105,7 +105,7 @@ def run(
 
     collect_mock(validated.items, validated.sha256, script, raw_path)
     result, records = score_raw(raw_path, validated.items, validated.sha256)
-    typer.echo(write_reports(out_dir, result, records))
+    typer.echo(write_reports(out_dir, result, records, validated.items))
     typer.echo(f"Wrote {out_dir}")
 
 
@@ -132,5 +132,5 @@ def replay(
         typer.echo(f"FAILED: {raw}: {exc}", err=True)
         raise typer.Exit(1) from exc
     out_dir = _prepare_out_dir(out, "replay")
-    typer.echo(write_reports(out_dir, result, records))
+    typer.echo(write_reports(out_dir, result, records, validated.items))
     typer.echo(f"Wrote {out_dir}")

@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from .runner import RawRecord
 from .schema import Item
-from .scoring import Score, score
+from .scoring import ItemScore, Score, failed_pairs, score
 
 MOCK_BANNER = "MOCK RUN - scripted responses, no model was called. Not a result."
 UNVERIFIED_BANNER = (
@@ -61,7 +61,9 @@ def score_raw(
     return result, records
 
 
-def render_markdown(result: Score, records: Sequence[RawRecord]) -> str:
+def render_markdown(
+    result: Score, records: Sequence[RawRecord], items: Sequence[Item]
+) -> str:
     lines = [
         "# grok-korean-eval report",
         "",
@@ -99,7 +101,37 @@ def render_markdown(result: Score, records: Sequence[RawRecord]) -> str:
         f"| {s.item_id} | {s.pair_type} | {s.expected} | {s.parsed or '-'} | {s.outcome} |"
         for s in result.items
     ]
+    lines += ["", *_failed_pair_lines(result, items, source)]
     return "\n".join(lines) + "\n"
+
+
+def _failed_pair_lines(
+    result: Score, items: Sequence[Item], source: str
+) -> list[str]:
+    failed = failed_pairs(result.items)
+    total = result.metrics.pair_pass_rate.denominator
+    heading = [f"## Failed pairs ({source})", ""]
+    if not failed:
+        return [*heading, f"No failed pairs (0/{total})."]
+    categories = {item.id: item.category for item in items}
+    return [
+        *heading,
+        f"{len(failed)}/{total} pairs did not have two correct responses. This lists "
+        "the scored responses only; it is not evidence of a weakness in any model.",
+        "",
+        f"| Failed pair ({source}) | Category | Pair type | First item | Second item |",
+        "| --- | --- | --- | --- | --- |",
+        *(
+            f"| {first.pair_id} | {categories[first.item_id]} | {first.pair_type} "
+            f"| {_item_cell(first)} | {_item_cell(second)} |"
+            for first, second in failed
+        ),
+    ]
+
+
+def _item_cell(s: ItemScore) -> str:
+    response = s.outcome if s.outcome in ("unparsed", "no_response") else s.parsed
+    return f"{s.item_id}: expected {s.expected}, response {response}"
 
 
 def _total(values: Sequence[float | None], unit: str) -> str:
@@ -110,9 +142,12 @@ def _total(values: Sequence[float | None], unit: str) -> str:
 
 
 def write_reports(
-    out_dir: Path, result: Score, records: Sequence[RawRecord]
+    out_dir: Path,
+    result: Score,
+    records: Sequence[RawRecord],
+    items: Sequence[Item],
 ) -> str:
-    markdown = render_markdown(result, records)
+    markdown = render_markdown(result, records, items)
     summary = {
         # null, not false: a run that is not marked mock is still unverified.
         "mock": True if any(r.mock for r in records) else None,

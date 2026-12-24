@@ -26,6 +26,8 @@ Every rate is reported with its numerator and denominator.
 
 The overall success rate and the pair pass rate are also reported for each of the six categories, under `categories` in `summary.json` and in a table in `report.md`. The definitions are the same, counting only that category's items and pairs. The table header repeats the source label (`MOCK RUN` or `UNVERIFIED SOURCE`).
 
+`report.md` ends with a list of the pairs that did not pass, with the expected and parsed letter of both items. A response without a letter is shown as `unparsed` or `no_response`. The list is not in `summary.json`. It describes the scored responses only and is not evidence of a weakness in any model.
+
 When a denominator is 0, the rate is `N/A (0/0)` in reports and `null` in JSON. It is never shown as 0%.
 
 Accuracy ignores missing and unparsed responses, so read it together with the overall success rate.
