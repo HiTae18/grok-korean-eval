@@ -34,18 +34,15 @@ uv run pytest
 
 To score a saved run again without calling a model, use `uv run gke replay runs/<run>/raw.jsonl --out runs/<new-folder>`. It writes a new `summary.json` and `report.md`, leaves the original files alone, and stops if any item is unknown, duplicated, or missing. Replays of mock runs keep the MOCK banner; any other source is labeled unverified.
 
-### Mock demo output
+## What a report looks like
 
-**This is a demo of the report format, not a model score.** Excerpt; the script cycles through a correct answer, a wrong answer, a malformed answer, and no response, so the numbers follow from the script alone.
-
-```text
-# grok-korean-eval report
+These are excerpts from the `report.md` written by `uv run gke run --mock`, with the numbers copied unchanged.
 
 > **MOCK RUN - scripted responses, no model was called. Not a result.**
 
-- Model: mock
-- Latency: N/A
-- Cost: N/A
+**These numbers do not measure any model.** They come from scoring scripted responses that cycle through a correct answer, a wrong answer, a malformed answer, and no response. No two neighboring responses are both correct, so every pair fails by design.
+
+**Overall metrics (MOCK RUN)**
 
 | Metric | Value |
 | --- | --- |
@@ -56,8 +53,29 @@ To score a saved run again without calling a model, use `uv run gke replay runs/
 | Pair pass rate (all pairs) | 0.0% (0/18) |
 | Pair pass rate (flip) | 0.0% (0/12) |
 | Pair pass rate (hold) | 0.0% (0/6) |
-...
-```
+
+**Category breakdown (MOCK RUN)**
+
+| Category (MOCK RUN) | Correct / all items | Passed / all pairs |
+| --- | --- | --- |
+| grounded_facts | 33.3% (2/6) | 0.0% (0/3) |
+| time_conditions | 16.7% (1/6) | 0.0% (0/3) |
+| particles | 33.3% (2/6) | 0.0% (0/3) |
+| honorifics | 16.7% (1/6) | 0.0% (0/3) |
+| indirect_intent | 33.3% (2/6) | 0.0% (0/3) |
+| uncertainty | 16.7% (1/6) | 0.0% (0/3) |
+
+**Failed pairs (MOCK RUN)**
+
+18/18 pairs did not have two correct responses. This lists the scored responses only; it is not evidence of a weakness in any model.
+
+| Failed pair (MOCK RUN) | Category | Pair type | First item | Second item |
+| --- | --- | --- | --- | --- |
+| grounded_facts-001 | grounded_facts | flip | grounded_facts-001-a: expected A, response A | grounded_facts-001-b: expected B, response A |
+| grounded_facts-002 | grounded_facts | flip | grounded_facts-002-a: expected C, response unparsed | grounded_facts-002-b: expected A, response no_response |
+| grounded_facts-003 | grounded_facts | hold | grounded_facts-003-a: expected B, response B | grounded_facts-003-b: expected B, response A |
+
+*First 3 of 18 failed pairs shown; the other 15 are omitted here. The full report also has a table of all 36 items.*
 
 ## Methodology: contrast pairs
 
