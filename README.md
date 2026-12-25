@@ -15,7 +15,7 @@ Three people were invited to a meeting: Minsu, Jiyeong, and Hyeonu. Afterwards t
 
 A model that skims past the particle gives both sentences the same answer. This harness scores them as a pair, and the pair passes only if both answers are right.
 
-**Status:** 36 items (18 pairs), reviewed by one person, the repository owner. Only mock runs work so far. No model has been evaluated, so there are no results to report.
+**Status:** 144 items (72 pairs): 36 reviewed by one person, the repository owner, and 108 drafts awaiting review. Only mock runs work so far. No model has been evaluated, so there are no results to report.
 
 ## Quickstart (mock, no API key)
 
@@ -46,28 +46,28 @@ These are excerpts from the `report.md` written by `uv run gke run --mock`, with
 
 | Metric | Value |
 | --- | --- |
-| Response rate (responded / all items) | 75.0% (27/36) |
-| Valid answer rate (parsed / responded) | 66.7% (18/27) |
-| Accuracy (correct / parsed) | 50.0% (9/18) |
-| Overall success rate (correct / all items) | 25.0% (9/36) |
-| Pair pass rate (all pairs) | 0.0% (0/18) |
-| Pair pass rate (flip) | 0.0% (0/12) |
-| Pair pass rate (hold) | 0.0% (0/6) |
+| Response rate (responded / all items) | 75.0% (108/144) |
+| Valid answer rate (parsed / responded) | 66.7% (72/108) |
+| Accuracy (correct / parsed) | 50.0% (36/72) |
+| Overall success rate (correct / all items) | 25.0% (36/144) |
+| Pair pass rate (all pairs) | 0.0% (0/72) |
+| Pair pass rate (flip) | 0.0% (0/48) |
+| Pair pass rate (hold) | 0.0% (0/24) |
 
 **Category breakdown (MOCK RUN)**
 
 | Category (MOCK RUN) | Correct / all items | Passed / all pairs |
 | --- | --- | --- |
-| grounded_facts | 33.3% (2/6) | 0.0% (0/3) |
-| time_conditions | 16.7% (1/6) | 0.0% (0/3) |
-| particles | 33.3% (2/6) | 0.0% (0/3) |
-| honorifics | 16.7% (1/6) | 0.0% (0/3) |
-| indirect_intent | 33.3% (2/6) | 0.0% (0/3) |
-| uncertainty | 16.7% (1/6) | 0.0% (0/3) |
+| grounded_facts | 25.0% (6/24) | 0.0% (0/12) |
+| time_conditions | 25.0% (6/24) | 0.0% (0/12) |
+| particles | 25.0% (6/24) | 0.0% (0/12) |
+| honorifics | 25.0% (6/24) | 0.0% (0/12) |
+| indirect_intent | 25.0% (6/24) | 0.0% (0/12) |
+| uncertainty | 25.0% (6/24) | 0.0% (0/12) |
 
 **Failed pairs (MOCK RUN)**
 
-18/18 pairs did not have two correct responses. This lists the scored responses only; it is not evidence of a weakness in any model.
+72/72 pairs did not have two correct responses. This lists the scored responses only; it is not evidence of a weakness in any model.
 
 | Failed pair (MOCK RUN) | Category | Pair type | First item | Second item |
 | --- | --- | --- | --- | --- |
@@ -75,7 +75,7 @@ These are excerpts from the `report.md` written by `uv run gke run --mock`, with
 | grounded_facts-002 | grounded_facts | flip | grounded_facts-002-a: expected C, response unparsed | grounded_facts-002-b: expected A, response no_response |
 | grounded_facts-003 | grounded_facts | hold | grounded_facts-003-a: expected B, response B | grounded_facts-003-b: expected B, response A |
 
-*First 3 of 18 failed pairs shown; the other 15 are omitted here. The full report also has a table of all 36 items.*
+*First 3 of 72 failed pairs shown; the other 69 are omitted here. The full report also has a table of all 144 items.*
 
 ## Methodology: contrast pairs
 
@@ -91,7 +91,7 @@ See [docs/methodology.md](docs/methodology.md) for exact definitions.
 
 ## Categories
 
-Each category has 3 pairs (6 items): 2 flip and 1 hold.
+Each category has 12 pairs (24 items): 8 flip and 4 hold. Of these, 3 pairs (2 flip and 1 hold) are reviewed and 9 are drafts.
 
 | Category | What it tests | Example contrast |
 | --- | --- | --- |
@@ -104,8 +104,9 @@ Each category has 3 pairs (6 items): 2 flip and 1 hold.
 
 ## Limitations
 
-- **One person reviewed the items.** The repository owner approved all 36. No second reviewer or outside language expert has checked them, so some may still be ambiguous or wrong.
-- **The sample is small.** With 3 pairs per category, one pair moves a category's pass rate by 33 percentage points. That is too few to rank models or to make claims about a category.
+- **Most items are drafts.** No human has reviewed 108 of the 144 items yet, so some may be ambiguous or wrong. Any result that includes them is provisional.
+- **One person reviewed the other 36.** The repository owner approved them. No second reviewer or outside language expert has checked them, so some may still be ambiguous or wrong.
+- **The sample is small.** With 12 pairs per category, one pair moves a category's pass rate by about 8 percentage points, or 33 if only the 3 reviewed pairs are counted. That is too few to rank models or to make claims about a category.
 - **Guessing works sometimes.** With three choices, a random guesser passes about 1 in 9 pairs.
 - **Hold pairs keep the same letter.** Always giving one letter can pass some of them, so read hold results together with flip results.
 - **Multiple choice tests recognition**, not the quality of generated Korean.
@@ -115,7 +116,9 @@ Each category has 3 pairs (6 items): 2 flip and 1 hold.
 ## Roadmap
 
 - [x] Draft 36 items across the six categories
-- [x] Review of all 36 items by the repository owner
+- [x] Review of those 36 items by the repository owner
+- [x] Draft 108 more items
+- [ ] Review of the 108 draft items
 - [ ] Real model runs, with the API key read from an environment variable
 - [ ] Measured latency and cost
 - [ ] Compare runs to detect regressions

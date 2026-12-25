@@ -6,11 +6,11 @@
 - **Hold**: the wording changes but the meaning does not, so the correct answer must stay the same.
 - A pair passes only if both of its items are correct. A wrong, unparsed, or missing response on either item fails the pair.
 
-In the current dataset both items of a pair have identical choices in the same order, so only the prompt differs. Each category has 2 flip pairs and 1 hold pair.
+In the current dataset both items of a pair have identical choices in the same order, so only the prompt differs. Each category has 8 flip pairs and 4 hold pairs.
 
 ## Review status
 
-Every item starts as `draft`. Only a human reviewer sets `reviewed`. Results on draft items must be described as provisional.
+Every item starts as `draft`. Only a human reviewer sets `reviewed`. Results on draft items must be described as provisional. The current dataset has 36 reviewed items (2 flip pairs and 1 hold pair per category) and 108 drafts (6 flip pairs and 3 hold pairs per category).
 
 ## Metrics
 
