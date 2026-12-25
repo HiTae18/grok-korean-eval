@@ -15,7 +15,7 @@ Three people were invited to a meeting: Minsu, Jiyeong, and Hyeonu. Afterwards t
 
 A model that skims past the particle gives both sentences the same answer. This harness scores them as a pair, and the pair passes only if both answers are right.
 
-**Status:** 36 draft items (18 pairs), awaiting human review. Only mock runs work so far. No model has been evaluated, so there are no results to report.
+**Status:** 36 items (18 pairs), reviewed by one person, the repository owner. Only mock runs work so far. No model has been evaluated, so there are no results to report.
 
 ## Quickstart (mock, no API key)
 
@@ -104,7 +104,7 @@ Each category has 3 pairs (6 items): 2 flip and 1 hold.
 
 ## Limitations
 
-- **The items are drafts.** No human reviewer has approved any of them yet, so some may be ambiguous or wrong.
+- **One person reviewed the items.** The repository owner approved all 36. No second reviewer or outside language expert has checked them, so some may still be ambiguous or wrong.
 - **The sample is small.** With 3 pairs per category, one pair moves a category's pass rate by 33 percentage points. That is too few to rank models or to make claims about a category.
 - **Guessing works sometimes.** With three choices, a random guesser passes about 1 in 9 pairs.
 - **Hold pairs keep the same letter.** Always giving one letter can pass some of them, so read hold results together with flip results.
@@ -115,7 +115,7 @@ Each category has 3 pairs (6 items): 2 flip and 1 hold.
 ## Roadmap
 
 - [x] Draft 36 items across the six categories
-- [ ] Human review of all 36 items
+- [x] Review of all 36 items by the repository owner
 - [ ] Real model runs, with the API key read from an environment variable
 - [ ] Measured latency and cost
 - [ ] Compare runs to detect regressions
