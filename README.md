@@ -15,7 +15,7 @@ Three people were invited to a meeting: Minsu, Jiyeong, and Hyeonu. Afterwards t
 
 A model that skims past the particle gives both sentences the same answer. This harness scores them as a pair, and the pair passes only if both answers are right.
 
-**Status:** 144 items (72 pairs): 36 reviewed by one person, the repository owner, and 108 drafts. The drafts were written and checked by AI only; human review is not finished. Only mock runs work so far. No model has been evaluated, so there are no results to report.
+**Status:** 252 items (126 pairs): 36 reviewed by one person, the repository owner, and 216 drafts. The drafts were written and checked by AI only; human review is not finished. Only mock runs work so far. No model has been evaluated, so there are no results to report.
 
 ## Quickstart (mock, no API key)
 
@@ -36,7 +36,7 @@ To score a saved run again without calling a model, use `uv run gke replay runs/
 
 ## What a report looks like
 
-These are excerpts from the `report.md` written by `uv run gke run --mock`, with the numbers copied unchanged. The run covers all 144 items, drafts included.
+These are excerpts from the `report.md` written by `uv run gke run --mock`, with the numbers copied unchanged. The run covers all 252 items, drafts included.
 
 > **MOCK RUN - scripted responses, no model was called. Not a result.**
 
@@ -46,28 +46,28 @@ These are excerpts from the `report.md` written by `uv run gke run --mock`, with
 
 | Metric | Value |
 | --- | --- |
-| Response rate (responded / all items) | 75.0% (108/144) |
-| Valid answer rate (parsed / responded) | 66.7% (72/108) |
-| Accuracy (correct / parsed) | 50.0% (36/72) |
-| Overall success rate (correct / all items) | 25.0% (36/144) |
-| Pair pass rate (all pairs) | 0.0% (0/72) |
-| Pair pass rate (flip) | 0.0% (0/48) |
-| Pair pass rate (hold) | 0.0% (0/24) |
+| Response rate (responded / all items) | 75.0% (189/252) |
+| Valid answer rate (parsed / responded) | 66.7% (126/189) |
+| Accuracy (correct / parsed) | 50.0% (63/126) |
+| Overall success rate (correct / all items) | 25.0% (63/252) |
+| Pair pass rate (all pairs) | 0.0% (0/126) |
+| Pair pass rate (flip) | 0.0% (0/84) |
+| Pair pass rate (hold) | 0.0% (0/42) |
 
 **Category breakdown (MOCK RUN)**
 
 | Category (MOCK RUN) | Correct / all items | Passed / all pairs |
 | --- | --- | --- |
-| grounded_facts | 25.0% (6/24) | 0.0% (0/12) |
-| time_conditions | 25.0% (6/24) | 0.0% (0/12) |
-| particles | 25.0% (6/24) | 0.0% (0/12) |
-| honorifics | 25.0% (6/24) | 0.0% (0/12) |
-| indirect_intent | 25.0% (6/24) | 0.0% (0/12) |
-| uncertainty | 25.0% (6/24) | 0.0% (0/12) |
+| grounded_facts | 26.2% (11/42) | 0.0% (0/21) |
+| time_conditions | 23.8% (10/42) | 0.0% (0/21) |
+| particles | 26.2% (11/42) | 0.0% (0/21) |
+| honorifics | 23.8% (10/42) | 0.0% (0/21) |
+| indirect_intent | 26.2% (11/42) | 0.0% (0/21) |
+| uncertainty | 23.8% (10/42) | 0.0% (0/21) |
 
 **Failed pairs (MOCK RUN)**
 
-72/72 pairs did not have two correct responses. This lists the scored responses only; it is not evidence of a weakness in any model.
+126/126 pairs did not have two correct responses. This lists the scored responses only; it is not evidence of a weakness in any model.
 
 | Failed pair (MOCK RUN) | Category | Pair type | First item | Second item |
 | --- | --- | --- | --- | --- |
@@ -75,7 +75,7 @@ These are excerpts from the `report.md` written by `uv run gke run --mock`, with
 | grounded_facts-002 | grounded_facts | flip | grounded_facts-002-a: expected C, response unparsed | grounded_facts-002-b: expected A, response no_response |
 | grounded_facts-003 | grounded_facts | hold | grounded_facts-003-a: expected B, response B | grounded_facts-003-b: expected B, response A |
 
-*First 3 of 72 failed pairs shown; the other 69 are omitted here. The full report also has a table of all 144 items.*
+*First 3 of 126 failed pairs shown; the other 123 are omitted here. The full report also has a table of all 252 items.*
 
 ## Methodology: contrast pairs
 
@@ -91,7 +91,7 @@ See [docs/methodology.md](docs/methodology.md) for exact definitions.
 
 ## Categories
 
-Each category has 12 pairs (24 items): 8 flip and 4 hold. Of these, 3 pairs (2 flip and 1 hold) are reviewed and 9 are drafts.
+Each category has 21 pairs (42 items): 14 flip and 7 hold. Of these, 3 pairs (2 flip and 1 hold) are reviewed and 18 are drafts.
 
 | Category | What it tests | Example contrast |
 | --- | --- | --- |
@@ -104,10 +104,10 @@ Each category has 12 pairs (24 items): 8 flip and 4 hold. Of these, 3 pairs (2 f
 
 ## Limitations
 
-- **Most items are AI-written drafts.** AI wrote 108 of the 144 items, and the only check so far was also done by AI. Human review of them is not finished, so some may be ambiguous or wrong. Any result that includes them is provisional.
+- **Most items are AI-written drafts.** AI wrote 216 of the 252 items, and the only check so far was also done by AI. Human review of them is not finished, so some may be ambiguous or wrong. Any result that includes them is provisional.
 - **One person reviewed the other 36.** The repository owner approved them. No second reviewer or outside language expert has checked them, so some may still be ambiguous or wrong.
-- **The sample is small.** With 12 pairs per category, one pair moves a category's pass rate by about 8 percentage points, or 33 if only the 3 reviewed pairs are counted. That is too few to rank models or to make claims about a category.
-- **Short choices are right too often in the drafts.** Always picking the shortest choice, with ties broken at random, gets an expected 43.1% (46.5/108) of the draft items right, against 33.3% (36/108) by chance. This was counted from the answer key; it is not a model score. It can inflate item accuracy and hold results. It rarely passes a flip pair, whose two items share the same choices but have different answers.
+- **The sample is small.** With 21 pairs per category, one pair moves a category's pass rate by about 5 percentage points, or 33 if only the 3 reviewed pairs are counted. That is too few to rank models or to make claims about a category.
+- **Short choices are right too often in the first batch of drafts.** Always picking the shortest choice, with ties broken at random, gets an expected 36.3% (78.5/216) of the draft items right, against 33.3% (72/216) by chance. The excess comes from the first batch of drafts: 43.1% (46.5/108), against 29.6% (32/108) in the second batch. These were counted from the answer key; they are not model scores. The bias can inflate item accuracy and hold results. It rarely passes a flip pair, whose two items share the same choices but have different answers.
 - **Guessing works sometimes.** With three choices, a random guesser passes about 1 in 9 pairs.
 - **Hold pairs keep the same letter.** Always giving one letter can pass some of them, so read hold results together with flip results.
 - **Multiple choice tests recognition**, not the quality of generated Korean.
@@ -118,8 +118,8 @@ Each category has 12 pairs (24 items): 8 flip and 4 hold. Of these, 3 pairs (2 f
 
 - [x] Draft 36 items across the six categories
 - [x] Review of those 36 items by the repository owner
-- [x] Draft 108 more items (written and checked by AI)
-- [ ] Human review of the 108 draft items
+- [x] Draft 216 more items in two batches of 108 (written and checked by AI)
+- [ ] Human review of the 216 draft items
 - [ ] Real model runs, with the API key read from an environment variable
 - [ ] Measured latency and cost
 - [ ] Compare runs to detect regressions
