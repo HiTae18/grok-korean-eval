@@ -20,11 +20,11 @@ def pair(make_item):
     return [make_item("p1-a"), make_item("p1-b", answer="B")]
 
 
-def test_dataset_has_36_reviewed_and_108_draft_items():
+def test_dataset_has_36_reviewed_and_216_draft_items():
     result = validate_file(SEED)
     assert result.ok, result.violations
     statuses = Counter(i.review_status for i in result.items)
-    assert statuses == {"reviewed": 36, "draft": 108}
+    assert statuses == {"reviewed": 36, "draft": 216}
     # Items are counted, so each pair adds 2.
     assert Counter(
         (i.category, i.review_status, i.pair_type) for i in result.items
@@ -34,8 +34,8 @@ def test_dataset_has_36_reviewed_and_108_draft_items():
         for status, pair_type, pairs in (
             ("reviewed", "flip", 2),
             ("reviewed", "hold", 1),
-            ("draft", "flip", 6),
-            ("draft", "hold", 3),
+            ("draft", "flip", 12),
+            ("draft", "hold", 6),
         )
     }
 

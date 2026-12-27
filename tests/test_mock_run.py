@@ -67,10 +67,10 @@ def test_category_breakdown_adds_up_to_the_totals(tmp_path, script):
     assert "| Category (MOCK RUN) |" in report
     for category, rates in categories.items():
         items, pairs = rates["overall_success_rate"], rates["pair_pass_rate"]
-        assert (items["denominator"], pairs["denominator"]) == (24, 12)
+        assert (items["denominator"], pairs["denominator"]) == (42, 21)
         row = next(x for x in report.splitlines() if x.startswith(f"| {category} |"))
-        assert f"({items['numerator']}/24)" in row
-        assert f"({pairs['numerator']}/12)" in row
+        assert f"({items['numerator']}/42)" in row
+        assert f"({pairs['numerator']}/21)" in row
 
 
 def failed_section(out):
@@ -82,11 +82,11 @@ def test_failed_pairs_are_listed_with_both_items(tmp_path):
     result = run_mock(tmp_path)
     assert result.exit_code == 0, result.output
     section = failed_section(tmp_path)
-    assert section[0].startswith("72/72 pairs")
+    assert section[0].startswith("126/126 pairs")
     assert "not evidence of a weakness in any model" in section[0]
     assert section[2].startswith("| Failed pair (MOCK RUN) |")
     rows = section[4:]
-    assert len(rows) == 72
+    assert len(rows) == 126
     assert rows[0] == (
         "| grounded_facts-001 | grounded_facts | flip "
         "| grounded_facts-001-a: expected A, response A "
@@ -97,7 +97,7 @@ def test_failed_pairs_are_listed_with_both_items(tmp_path):
         "| grounded_facts-002-a: expected C, response unparsed "
         "| grounded_facts-002-b: expected A, response no_response |"
     )
-    assert sum("| hold |" in row for row in rows) == 24
+    assert sum("| hold |" in row for row in rows) == 42
     summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
     assert set(summary) == {
         "mock", "banner", "dataset_sha256", "metrics", "categories", "items"
@@ -110,13 +110,13 @@ def test_failed_pairs_are_listed_with_both_items(tmp_path):
 def test_passed_pairs_are_left_out_of_the_failed_list(tmp_path):
     run_mock(tmp_path, "--mock-script", "correct,correct,correct,wrong")
     rows = failed_section(tmp_path)[4:]
-    assert len(rows) == 36
+    assert len(rows) == 63
     assert not any(row.startswith("| grounded_facts-001 |") for row in rows)
 
 
 def test_no_failed_pairs_is_one_line(tmp_path):
     run_mock(tmp_path, "--mock-script", "correct")
-    assert failed_section(tmp_path) == ["No failed pairs (0/72)."]
+    assert failed_section(tmp_path) == ["No failed pairs (0/126)."]
 
 
 def test_raw_keeps_korean_and_no_invented_measurements(tmp_path):
@@ -134,7 +134,7 @@ def test_scoring_uses_the_saved_file(tmp_path):
     dataset = validate_file(SEED)
     result, _ = score_raw(raw, dataset.items, dataset.sha256)
     flip = result.metrics.flip_pair_pass_rate
-    assert flip.numerator == flip.denominator == 48
+    assert flip.numerator == flip.denominator == 84
 
     text = raw.read_text(encoding="utf-8")
     # The first "B" belongs to a flip pair, so exactly that pair must now fail.
@@ -142,7 +142,7 @@ def test_scoring_uses_the_saved_file(tmp_path):
         text.replace('"response_text":"B"', '"response_text":"C"', 1), encoding="utf-8"
     )
     result, _ = score_raw(raw, dataset.items, dataset.sha256)
-    assert result.metrics.flip_pair_pass_rate.numerator == 47
+    assert result.metrics.flip_pair_pass_rate.numerator == 83
 
     with pytest.raises(ValueError, match="different dataset"):
         score_raw(raw, dataset.items, "other")
