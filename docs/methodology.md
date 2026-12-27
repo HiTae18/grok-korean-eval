@@ -10,7 +10,7 @@ In the current dataset both items of a pair have identical choices in the same o
 
 ## Review status
 
-Every item starts as `draft`. Only a human reviewer sets `reviewed`. Results on draft items must be described as provisional. The current dataset has 36 reviewed items (2 flip pairs and 1 hold pair per category) and 108 drafts (6 flip pairs and 3 hold pairs per category).
+Every item starts as `draft`. Only a human reviewer sets `reviewed`. Results on draft items must be described as provisional. The current dataset has 36 reviewed items (2 flip pairs and 1 hold pair per category) and 108 drafts (6 flip pairs and 3 hold pairs per category). The drafts were written and checked by AI only; that check does not count as review, and human review of them is not finished.
 
 ## Metrics
 

@@ -15,7 +15,7 @@ Three people were invited to a meeting: Minsu, Jiyeong, and Hyeonu. Afterwards t
 
 A model that skims past the particle gives both sentences the same answer. This harness scores them as a pair, and the pair passes only if both answers are right.
 
-**Status:** 144 items (72 pairs): 36 reviewed by one person, the repository owner, and 108 drafts awaiting review. Only mock runs work so far. No model has been evaluated, so there are no results to report.
+**Status:** 144 items (72 pairs): 36 reviewed by one person, the repository owner, and 108 drafts. The drafts were written and checked by AI only; human review is not finished. Only mock runs work so far. No model has been evaluated, so there are no results to report.
 
 ## Quickstart (mock, no API key)
 
@@ -36,7 +36,7 @@ To score a saved run again without calling a model, use `uv run gke replay runs/
 
 ## What a report looks like
 
-These are excerpts from the `report.md` written by `uv run gke run --mock`, with the numbers copied unchanged.
+These are excerpts from the `report.md` written by `uv run gke run --mock`, with the numbers copied unchanged. The run covers all 144 items, drafts included.
 
 > **MOCK RUN - scripted responses, no model was called. Not a result.**
 
@@ -104,9 +104,10 @@ Each category has 12 pairs (24 items): 8 flip and 4 hold. Of these, 3 pairs (2 f
 
 ## Limitations
 
-- **Most items are drafts.** No human has reviewed 108 of the 144 items yet, so some may be ambiguous or wrong. Any result that includes them is provisional.
+- **Most items are AI-written drafts.** AI wrote 108 of the 144 items, and the only check so far was also done by AI. Human review of them is not finished, so some may be ambiguous or wrong. Any result that includes them is provisional.
 - **One person reviewed the other 36.** The repository owner approved them. No second reviewer or outside language expert has checked them, so some may still be ambiguous or wrong.
 - **The sample is small.** With 12 pairs per category, one pair moves a category's pass rate by about 8 percentage points, or 33 if only the 3 reviewed pairs are counted. That is too few to rank models or to make claims about a category.
+- **Short choices are right too often in the drafts.** Always picking the shortest choice, with ties broken at random, gets an expected 43.1% (46.5/108) of the draft items right, against 33.3% (36/108) by chance. This was counted from the answer key; it is not a model score. It can inflate item accuracy and hold results. It rarely passes a flip pair, whose two items share the same choices but have different answers.
 - **Guessing works sometimes.** With three choices, a random guesser passes about 1 in 9 pairs.
 - **Hold pairs keep the same letter.** Always giving one letter can pass some of them, so read hold results together with flip results.
 - **Multiple choice tests recognition**, not the quality of generated Korean.
@@ -117,8 +118,8 @@ Each category has 12 pairs (24 items): 8 flip and 4 hold. Of these, 3 pairs (2 f
 
 - [x] Draft 36 items across the six categories
 - [x] Review of those 36 items by the repository owner
-- [x] Draft 108 more items
-- [ ] Review of the 108 draft items
+- [x] Draft 108 more items (written and checked by AI)
+- [ ] Human review of the 108 draft items
 - [ ] Real model runs, with the API key read from an environment variable
 - [ ] Measured latency and cost
 - [ ] Compare runs to detect regressions
