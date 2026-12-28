@@ -47,6 +47,14 @@ Full-width letters are normalized. Everything else is `unparsed`, including `A ë
 
 `gke replay <raw.jsonl>` scores a saved file again with the current parser and scoring code. It makes no network calls and does not copy or change the source file. The dataset must be the version the responses were collected with; pass `--dataset` if it is not `data/dataset.jsonl`.
 
+`gke compare <a/raw.jsonl> <b/raw.jsonl>` scores two saved files the same way and prints a Markdown comparison to standard output. It writes no files and makes no network calls. Each file must pass the same checks as in `gke replay`, so both were collected with the same dataset version and have the same denominators.
+
+- It compares the pair pass rate and the overall success rate for all items, for flip and hold pairs, and for each category.
+- **Change** is B minus A, as a count and in percentage points (pp). It is `N/A` when a denominator is 0.
+- **Pass to fail** lists pairs that passed in A and not in B; **fail to pass** lists the reverse. A pair fails on a wrong, unparsed, or missing response, so a change can come from the response format rather than from understanding.
+- The harness does no significance test. A change between two runs is not by itself evidence of a regression in a model.
+- If any record in either file is marked `mock: true`, the whole comparison carries the MOCK banner. Each file's own source label is shown next to its path.
+
 If any record is marked `mock: true`, the reports carry the MOCK banner. Otherwise they carry an UNVERIFIED SOURCE banner and `summary.json` has `"mock": null`. This includes `mock: false`: real runs are not implemented yet, so the harness cannot have written that value.
 
 Latency and cost are `null` in `raw.jsonl` and `N/A` in reports unless they were measured for every item.
@@ -67,8 +75,8 @@ Latency and cost are `null` in `raw.jsonl` and `N/A` in reports unless they were
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Success |
-| 1 | Dataset violation, or a `raw.jsonl` that `gke replay` cannot read or match to the dataset |
+| 0 | Success, including a `gke compare` that finds pairs that now fail |
+| 1 | Dataset violation, or a `raw.jsonl` that `gke replay` or `gke compare` cannot read or match to the dataset |
 | 2 | Usage error, including `gke run` without `--mock` and an output directory that already has results |
 
 ## Mock runs

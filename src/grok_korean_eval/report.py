@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from .runner import RawRecord
 from .schema import Item
-from .scoring import ItemScore, Score, failed_pairs, score
+from .scoring import ItemScore, Score, compare, failed_pairs, score
 
 MOCK_BANNER = "MOCK RUN - scripted responses, no model was called. Not a result."
 UNVERIFIED_BANNER = (
@@ -139,6 +139,46 @@ def _total(values: Sequence[float | None], unit: str) -> str:
     if len(known) != len(values):
         return "N/A"
     return f"{sum(known):g} {unit} total"
+
+
+def render_comparison(
+    before: tuple[Path, Score, Sequence[RawRecord]],
+    after: tuple[Path, Score, Sequence[RawRecord]],
+) -> str:
+    """Markdown comparison of two scored files; `before` is A and `after` is B."""
+    result = compare(before[1], after[1])
+    # One mock side is enough to mark the whole comparison as mock.
+    banner = source_banner([*before[2], *after[2]])
+    source = banner.split(" - ")[0]
+    lines = [f"# grok-korean-eval comparison ({source})", "", f"> **{banner}**", ""]
+    for name, (path, _, records) in (("A", before), ("B", after)):
+        models = ", ".join(sorted({r.model for r in records}))
+        label = source_banner(records).split(" - ")[0]
+        lines.append(f"- {name}: `{path}` (model: {models}; source: {label})")
+    lines += [
+        f"- Dataset SHA-256: `{before[2][0].dataset_sha256}`",
+        "- Change is B minus A, as a count and in percentage points (pp).",
+    ]
+    for title, field in (
+        ("Passed / all pairs", "pairs"),
+        ("Correct / all items", "items"),
+    ):
+        lines += [
+            "",
+            f"| {title} ({source}) | A | B | Change |",
+            "| --- | --- | --- | --- |",
+        ]
+        for name, group in result.groups.items():
+            change = getattr(group, field)
+            lines.append(f"| {name} | {change.before} | {change.after} | {change} |")
+    total = result.groups["all"].pairs.after.denominator
+    for title, pair_ids in (
+        ("Pass to fail", result.pass_to_fail),
+        ("Fail to pass", result.fail_to_pass),
+    ):
+        lines += ["", f"## {title} ({source}): {len(pair_ids)}/{total} pairs", ""]
+        lines += [f"- {pair_id}" for pair_id in pair_ids] or ["None."]
+    return "\n".join(lines) + "\n"
 
 
 def write_reports(

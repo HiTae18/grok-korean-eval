@@ -7,8 +7,9 @@ from typing import Annotated
 
 import typer
 
-from .report import score_raw, write_reports
-from .runner import BEHAVIORS, collect_mock
+from .report import render_comparison, score_raw, write_reports
+from .runner import BEHAVIORS, RawRecord, collect_mock
+from .scoring import Score
 from .validation import MIN_ITEMS_FOR_BALANCE, ValidationResult, validate_file
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
@@ -37,6 +38,16 @@ def _validate_or_exit(dataset: Path) -> ValidationResult:
         typer.echo(f"FAILED: {len(result.violations)} violation(s)", err=True)
         raise typer.Exit(1)
     return result
+
+
+def _score_or_exit(
+    raw: Path, validated: ValidationResult
+) -> tuple[Score, list[RawRecord]]:
+    try:
+        return score_raw(raw, validated.items, validated.sha256)
+    except ValueError as exc:
+        typer.echo(f"FAILED: {raw}: {exc}", err=True)
+        raise typer.Exit(1) from exc
 
 
 def _prepare_out_dir(out: Path | None, kind: str) -> Path:
@@ -126,11 +137,28 @@ def replay(
 ) -> None:
     """Score a saved raw.jsonl again without calling a model."""
     validated = _validate_or_exit(dataset)
-    try:
-        result, records = score_raw(raw, validated.items, validated.sha256)
-    except ValueError as exc:
-        typer.echo(f"FAILED: {raw}: {exc}", err=True)
-        raise typer.Exit(1) from exc
+    result, records = _score_or_exit(raw, validated)
     out_dir = _prepare_out_dir(out, "replay")
     typer.echo(write_reports(out_dir, result, records, validated.items))
     typer.echo(f"Wrote {out_dir}")
+
+
+@app.command()
+def compare(
+    before: Annotated[
+        Path,
+        typer.Argument(exists=True, dir_okay=False, help="Saved raw.jsonl (A, before)."),
+    ],
+    after: Annotated[
+        Path,
+        typer.Argument(exists=True, dir_okay=False, help="Saved raw.jsonl (B, after)."),
+    ],
+    dataset: Annotated[
+        Path, typer.Option(exists=True, dir_okay=False, help="Dataset JSONL file.")
+    ] = DEFAULT_DATASET,
+) -> None:
+    """Score two saved raw.jsonl files and print the changes as Markdown."""
+    validated = _validate_or_exit(dataset)
+    first = _score_or_exit(before, validated)
+    second = _score_or_exit(after, validated)
+    typer.echo(render_comparison((before, *first), (after, *second)), nl=False)

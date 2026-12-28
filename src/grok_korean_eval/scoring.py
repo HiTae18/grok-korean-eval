@@ -66,6 +66,30 @@ class CategoryMetrics(BaseModel):
     pair_pass_rate: Rate
 
 
+class RateChange(BaseModel):
+    before: Rate
+    after: Rate
+
+    def __str__(self) -> str:
+        """Change in the count and in percentage points, never in relative %."""
+        if self.before.value is None or self.after.value is None:
+            return "N/A"
+        count = self.after.numerator - self.before.numerator
+        points = (self.after.value - self.before.value) * 100
+        return f"{count:+d} ({points:+.1f} pp)" if count else "0 (0.0 pp)"
+
+
+class GroupChange(BaseModel):
+    pairs: RateChange
+    items: RateChange
+
+
+class Comparison(BaseModel):
+    groups: dict[str, GroupChange]  # all, flip, hold, then each category
+    pass_to_fail: list[str]  # pair ids, in dataset order
+    fail_to_pass: list[str]
+
+
 class Score(BaseModel):
     metrics: Metrics
     categories: dict[Category, CategoryMetrics]
@@ -149,4 +173,46 @@ def score(items: Sequence[Item], responses: Mapping[str, str | None]) -> Score:
             for category, members in by_category.items()
         },
         items=scored,
+    )
+
+
+def _group_metrics(result: Score) -> dict[str, CategoryMetrics]:
+    groups = {
+        "all": result.items,
+        "flip": [s for s in result.items if s.pair_type == "flip"],
+        "hold": [s for s in result.items if s.pair_type == "hold"],
+    }
+    return {
+        name: CategoryMetrics(
+            overall_success_rate=_success_rate(members),
+            pair_pass_rate=_pair_rate(members),
+        )
+        for name, members in groups.items()
+    } | dict(result.categories)
+
+
+def compare(before: Score, after: Score) -> Comparison:
+    """Compare two scores of the same dataset."""
+    if [s.item_id for s in before.items] != [s.item_id for s in after.items]:
+        raise ValueError("the two scores do not cover the same items")
+    old, new = _group_metrics(before), _group_metrics(after)
+    old_failed, new_failed = (
+        [members[0].pair_id for members in failed_pairs(result.items)]
+        for result in (before, after)
+    )
+    return Comparison(
+        groups={
+            name: GroupChange(
+                pairs=RateChange(
+                    before=old[name].pair_pass_rate, after=new[name].pair_pass_rate
+                ),
+                items=RateChange(
+                    before=old[name].overall_success_rate,
+                    after=new[name].overall_success_rate,
+                ),
+            )
+            for name in old
+        },
+        pass_to_fail=[p for p in new_failed if p not in old_failed],
+        fail_to_pass=[p for p in old_failed if p not in new_failed],
     )

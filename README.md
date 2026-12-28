@@ -34,6 +34,8 @@ uv run pytest
 
 To score a saved run again without calling a model, use `uv run gke replay runs/<run>/raw.jsonl --out runs/<new-folder>`. It writes a new `summary.json` and `report.md`, leaves the original files alone, and stops if any item is unknown, duplicated, or missing. Replays of mock runs keep the MOCK banner; any other source is labeled unverified.
 
+To compare two saved runs, use `uv run gke compare <a>/raw.jsonl <b>/raw.jsonl`. It scores both files with the current scoring code, calls no model, and prints Markdown without writing any file. The output shows pair passes and correct items for A and B, with numerators, denominators, and the change from A to B: overall, for flip and hold pairs, and per category. It also lists the pairs that went from pass to fail and from fail to pass. Both files must match the current dataset under the same checks as `gke replay`. If either file is a mock run, the whole comparison is marked MOCK; otherwise it is labeled unverified.
+
 ## What a report looks like
 
 These are excerpts from the `report.md` written by `uv run gke run --mock`, with the numbers copied unchanged. The run covers all 252 items, drafts included.
@@ -122,7 +124,7 @@ Each category has 21 pairs (42 items): 14 flip and 7 hold. Of these, 3 pairs (2 
 - [ ] Human review of the 216 draft items
 - [ ] Real model runs, with the API key read from an environment variable
 - [ ] Measured latency and cost
-- [ ] Compare runs to detect regressions
+- [x] Compare runs to detect regressions
 
 ## License
 
