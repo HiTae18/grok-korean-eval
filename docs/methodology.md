@@ -52,6 +52,7 @@ Full-width letters are normalized. Everything else is `unparsed`, including `A ë
 - It compares the pair pass rate and the overall success rate for all items, for flip and hold pairs, and for each category.
 - **Change** is B minus A, as a count and in percentage points (pp). It is `N/A` when a denominator is 0.
 - **Pass to fail** lists pairs that passed in A and not in B; **fail to pass** lists the reverse. A pair fails on a wrong, unparsed, or missing response, so a change can come from the response format rather than from understanding.
+- With `--fail-on-regression`, the command exits with 3 after printing the comparison if **pass to fail** lists at least one pair. Rates and **fail to pass** do not affect the exit code.
 - The harness does no significance test. A change between two runs is not by itself evidence of a regression in a model.
 - If any record in either file is marked `mock: true`, the whole comparison carries the MOCK banner. Each file's own source label is shown next to its path.
 
@@ -75,9 +76,10 @@ Latency and cost are `null` in `raw.jsonl` and `N/A` in reports unless they were
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Success, including a `gke compare` that finds pairs that now fail |
+| 0 | Success, including a `gke compare` without `--fail-on-regression` that finds pairs that now fail |
 | 1 | Dataset violation, or a `raw.jsonl` that `gke replay` or `gke compare` cannot read or match to the dataset |
 | 2 | Usage error, including `gke run` without `--mock` and an output directory that already has results |
+| 3 | `gke compare --fail-on-regression` found at least one pair that went from pass to fail |
 
 ## Mock runs
 

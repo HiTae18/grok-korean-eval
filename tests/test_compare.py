@@ -13,9 +13,9 @@ from grok_korean_eval.scoring import Rate, RateChange
 runner = CliRunner()
 
 
-def compare(before, after):
+def compare(before, after, *options):
     return runner.invoke(
-        app, ["compare", str(before), str(after), "--dataset", str(SEED)]
+        app, ["compare", str(before), str(after), "--dataset", str(SEED), *options]
     )
 
 
@@ -180,6 +180,51 @@ def test_invalid_file_fails_on_either_side(rows, write, change, bad_side):
     assert result.exit_code == 1
     assert expected in result.stderr
     assert "bad.jsonl" in result.stderr and "good.jsonl" not in result.stderr
+    assert result.stdout == ""
+
+
+def test_regression_without_the_flag_exits_zero(rows, write):
+    a = write("a.jsonl", rows)
+    b = write("b.jsonl", with_responses(rows, {"particles-001-a": None}))
+    result = compare(a, b)
+    assert result.exit_code == 0, result.output
+    assert section(result.output, "Pass to fail").strip() == "- particles-001"
+
+
+def test_flag_exits_three_on_regression_after_printing(rows, write):
+    # One pair improves too, so the pass rate is level and must not hide the loss.
+    a = write("a.jsonl", with_responses(rows, {"honorifics-001-a": None}))
+    b = write("b.jsonl", with_responses(rows, {"particles-001-a": None}))
+    result = compare(a, b, "--fail-on-regression")
+    assert result.exit_code == 3
+    assert result.stdout == compare(a, b).stdout
+    assert section(result.stdout, "Pass to fail").strip() == "- particles-001"
+    assert section(result.stdout, "Fail to pass").strip() == "- honorifics-001"
+    assert result.stderr == ""
+
+
+def test_flag_exits_zero_without_change(rows, write):
+    # The pair that fails in both runs is not a regression.
+    raw = write("a.jsonl", with_responses(rows, {"particles-001-a": None}))
+    result = compare(raw, raw, "--fail-on-regression")
+    assert result.exit_code == 0, result.output
+    assert section(result.output, "Pass to fail").strip() == "None."
+
+
+def test_flag_exits_zero_with_only_improvements(rows, write):
+    a = write("a.jsonl", with_responses(rows, {"particles-001-a": None}))
+    b = write("b.jsonl", rows)
+    result = compare(a, b, "--fail-on-regression")
+    assert result.exit_code == 0, result.output
+    assert section(result.output, "Pass to fail").strip() == "None."
+    assert section(result.output, "Fail to pass").strip() == "- particles-001"
+
+
+def test_flag_keeps_the_invalid_file_exit_code(rows, write):
+    good, bad = write("good.jsonl", rows), write("bad.jsonl", add_unknown(rows)[0])
+    result = compare(good, bad, "--fail-on-regression")
+    assert result.exit_code == 1
+    assert "zzz-001-a" in result.stderr
     assert result.stdout == ""
 
 

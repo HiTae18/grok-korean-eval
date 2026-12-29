@@ -10,6 +10,7 @@ import typer
 from .report import render_comparison, score_raw, write_reports
 from .runner import BEHAVIORS, RawRecord, collect_mock
 from .scoring import Score
+from .scoring import compare as compare_scores
 from .validation import MIN_ITEMS_FOR_BALANCE, ValidationResult, validate_file
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
@@ -18,6 +19,8 @@ DatasetArg = Annotated[
     Path, typer.Argument(exists=True, dir_okay=False, help="Dataset JSONL file.")
 ]
 DEFAULT_DATASET = Path("data/dataset.jsonl")
+# Distinct from 1 (invalid data) and 2 (usage error).
+REGRESSION_EXIT_CODE = 3
 
 
 @app.callback()
@@ -156,9 +159,18 @@ def compare(
     dataset: Annotated[
         Path, typer.Option(exists=True, dir_okay=False, help="Dataset JSONL file.")
     ] = DEFAULT_DATASET,
+    fail_on_regression: Annotated[
+        bool,
+        typer.Option(
+            "--fail-on-regression",
+            help=f"Exit {REGRESSION_EXIT_CODE} if any pair went from pass to fail.",
+        ),
+    ] = False,
 ) -> None:
     """Score two saved raw.jsonl files and print the changes as Markdown."""
     validated = _validate_or_exit(dataset)
     first = _score_or_exit(before, validated)
     second = _score_or_exit(after, validated)
     typer.echo(render_comparison((before, *first), (after, *second)), nl=False)
+    if fail_on_regression and compare_scores(first[0], second[0]).pass_to_fail:
+        raise typer.Exit(REGRESSION_EXIT_CODE)
