@@ -10,6 +10,7 @@ import typer
 from .report import render_comparison, score_raw, write_reports
 from .review_packet import draft_pairs, render_review_packet
 from .runner import BEHAVIORS, RawRecord, collect_mock
+from .schema import CATEGORIES
 from .scoring import Score
 from .scoring import compare as compare_scores
 from .validation import MIN_ITEMS_FOR_BALANCE, ValidationResult, validate_file
@@ -184,10 +185,21 @@ def review_packet(
         typer.Option(dir_okay=False, help="Markdown file to create."),
     ],
     dataset: DatasetArg = DEFAULT_DATASET,
+    category: Annotated[
+        str | None,
+        typer.Option(help="Only this category. Default: every category."),
+    ] = None,
 ) -> None:
     """Write the draft items to a Markdown file for human review."""
     validated = _validate_or_exit(dataset)
-    markdown = render_review_packet(validated.items, validated.sha256)
+    present = {item.category for item in validated.items}
+    if category is not None and category not in present:
+        choices = ", ".join(name for name in CATEGORIES if name in present)
+        raise typer.BadParameter(
+            f"no items in category {category!r}; choose from {choices}",
+            param_hint="--category",
+        )
+    markdown = render_review_packet(validated.items, validated.sha256, category)
     out.parent.mkdir(parents=True, exist_ok=True)
     try:
         # "x" refuses an existing file in the same step that creates it.
@@ -196,6 +208,6 @@ def review_packet(
     except FileExistsError as exc:
         typer.echo(f"{out} already exists; choose another --out.", err=True)
         raise typer.Exit(2) from exc
-    pairs = draft_pairs(validated.items)
+    pairs = draft_pairs(validated.items, category)
     count = sum(map(len, pairs.values()))
     typer.echo(f"Wrote {out}: {count} draft items, {len(pairs)} pairs")

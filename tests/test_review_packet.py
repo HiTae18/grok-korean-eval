@@ -1,5 +1,7 @@
 """All datasets here are synthetic and exist only in tmp_path."""
 
+import hashlib
+
 import pytest
 from typer.testing import CliRunner
 
@@ -23,10 +25,10 @@ def pair(make_item):
 
 @pytest.fixture
 def packet(tmp_path, jsonl):
-    def _packet(rows, out=tmp_path / "packet.md"):
+    def _packet(rows, out=tmp_path / "packet.md", *options):
         dataset = tmp_path / "dataset.jsonl"
         dataset.write_text(jsonl(rows), encoding="utf-8")
-        args = ["review-packet", str(dataset), "--out", str(out)]
+        args = ["review-packet", str(dataset), "--out", str(out), *options]
         return runner.invoke(app, args), out
 
     return _packet
@@ -133,6 +135,79 @@ def test_invalid_dataset_writes_nothing(packet, make_item):
     result, out = packet([make_item()])
     assert result.exit_code == 1
     assert not out.exists()
+
+
+@pytest.fixture
+def mixed(pair):
+    return [
+        *pair("p1"),
+        *pair("p2", first={"review_status": "reviewed"}),
+        *pair("p3", review_status="reviewed"),
+        *pair("u1", category="uncertainty"),
+        *pair("h1", category="honorifics", review_status="reviewed"),
+    ]
+
+
+def test_category_keeps_only_its_drafts(packet, mixed, tmp_path):
+    result, out = packet(mixed, tmp_path / "p.md", "--category", "particles")
+    text = read((result, out))
+    headings = [line for line in text.splitlines() if line.startswith("##")]
+    assert headings == [
+        "## `particles` (문항 3개, pair 2개)",
+        *("### `p1`", "#### `p1-a`", "#### `p1-b`"),
+        *("### `p2`", "#### `p2-b`"),
+    ]
+    assert text.count("- [ ] 승인\n- [ ] 수정 필요\n") == 2
+    assert "3 draft items, 2 pairs" in " ".join(result.output.split())
+
+
+def test_category_header_counts_after_the_filter(packet, mixed, jsonl, tmp_path):
+    text = read(packet(mixed, tmp_path / "p.md", "--category", "particles"))
+    sha256 = hashlib.sha256(jsonl(mixed).encode()).hexdigest()
+    assert text.partition("\n## ")[0] == (
+        "# 사람 검수용 draft 문항\n\n"
+        f"> **경고: {WARNING}입니다.**\n\n"
+        "- 카테고리 필터: `particles` (이 카테고리의 draft만 포함)\n"
+        "- draft 문항: 3개\n"
+        "- pair: 2개\n"
+        f"- Dataset SHA-256: `{sha256}`\n"
+        "- 여기에 표시해도 데이터셋의 `review_status`는 바뀌지 않습니다.\n"
+    )
+
+
+def test_category_with_only_reviewed_items_is_an_empty_packet(packet, mixed, tmp_path):
+    text = read(packet(mixed, tmp_path / "h.md", "--category", "honorifics"))
+    assert "- draft 문항: 0개\n- pair: 0개\n" in text
+    assert "\n## " not in text
+
+
+# A made-up name, a real category that this dataset does not use, and a blank.
+@pytest.mark.parametrize("category", ["nonexistent", "grounded_facts", ""])
+def test_category_not_in_dataset_writes_nothing(packet, mixed, tmp_path, category):
+    out = tmp_path / "new" / "x.md"
+    result, _ = packet(mixed, out, "--category", category)
+    assert result.exit_code == 2
+    assert "no items in category" in result.output
+    assert not out.parent.exists()
+
+
+def test_category_keeps_the_other_exit_codes(packet, mixed, make_item, tmp_path):
+    out = tmp_path / "used.md"
+    out.write_bytes(b"notes")
+    result, _ = packet(mixed, out, "--category", "particles")
+    assert result.exit_code == 2
+    assert "already exists; choose another --out." in result.output
+    assert out.read_bytes() == b"notes"
+    result, out = packet([make_item()], tmp_path / "x.md", "--category", "nonexistent")
+    assert result.exit_code == 1
+    assert not out.exists()
+
+
+def test_without_category_every_draft_is_included(packet, mixed):
+    text = read(packet(mixed))
+    assert "- draft 문항: 5개\n- pair: 3개\n" in text
+    assert "`u1-a`" in text and "`p1-a`" in text
+    assert "카테고리 필터" not in text
 
 
 def test_out_is_required():

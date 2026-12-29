@@ -13,33 +13,43 @@ _INLINE_SPECIAL = re.compile(r"([\\`*_\[\]<>&#|~$])")
 _LINE_START = re.compile(r"^(\d*)([-+=:.)])")
 
 
-def draft_pairs(items: Sequence[Item]) -> dict[str, list[Item]]:
-    """Draft items by pair_id, in file order."""
+def draft_pairs(
+    items: Sequence[Item], category: str | None = None
+) -> dict[str, list[Item]]:
+    """Draft items by pair_id, in file order, optionally from one category."""
     pairs: dict[str, list[Item]] = defaultdict(list)
     for item in items:
-        if item.review_status == "draft":
+        if item.review_status == "draft" and category in (None, item.category):
             pairs[item.pair_id].append(item)
     return dict(pairs)
 
 
-def render_review_packet(items: Sequence[Item], dataset_sha256: str) -> str:
-    pairs = draft_pairs(items)
+def render_review_packet(
+    items: Sequence[Item], dataset_sha256: str, category: str | None = None
+) -> str:
+    pairs = draft_pairs(items, category)
+    filter_note = (
+        [f"- 카테고리 필터: `{category}` (이 카테고리의 draft만 포함)"]
+        if category is not None
+        else []
+    )
     lines = [
         "# 사람 검수용 draft 문항",
         "",
         f"> **경고: {WARNING}입니다.**",
         "",
+        *filter_note,
         f"- draft 문항: {sum(map(len, pairs.values()))}개",
         f"- pair: {len(pairs)}개",
         f"- Dataset SHA-256: `{dataset_sha256}`",
         "- 여기에 표시해도 데이터셋의 `review_status`는 바뀌지 않습니다.",
     ]
-    for category in CATEGORIES:
-        members = {k: v for k, v in pairs.items() if v[0].category == category}
+    for name in CATEGORIES:
+        members = {k: v for k, v in pairs.items() if v[0].category == name}
         if not members:
             continue
         count = sum(map(len, members.values()))
-        lines += ["", f"## `{category}` (문항 {count}개, pair {len(members)}개)"]
+        lines += ["", f"## `{name}` (문항 {count}개, pair {len(members)}개)"]
         for pair_id, drafts in members.items():
             lines += _pair_lines(pair_id, drafts)
     return "\n".join(lines) + "\n"
