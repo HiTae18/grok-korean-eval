@@ -8,6 +8,7 @@ from typing import Annotated
 import typer
 
 from .report import render_comparison, score_raw, write_reports
+from .review_packet import draft_pairs, render_review_packet
 from .runner import BEHAVIORS, RawRecord, collect_mock
 from .scoring import Score
 from .scoring import compare as compare_scores
@@ -174,3 +175,27 @@ def compare(
     typer.echo(render_comparison((before, *first), (after, *second)), nl=False)
     if fail_on_regression and compare_scores(first[0], second[0]).pass_to_fail:
         raise typer.Exit(REGRESSION_EXIT_CODE)
+
+
+@app.command("review-packet")
+def review_packet(
+    out: Annotated[
+        Path,
+        typer.Option(dir_okay=False, help="Markdown file to create."),
+    ],
+    dataset: DatasetArg = DEFAULT_DATASET,
+) -> None:
+    """Write the draft items to a Markdown file for human review."""
+    validated = _validate_or_exit(dataset)
+    markdown = render_review_packet(validated.items, validated.sha256)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        # "x" refuses an existing file in the same step that creates it.
+        with out.open("x", encoding="utf-8", newline="\n") as file:
+            file.write(markdown)
+    except FileExistsError as exc:
+        typer.echo(f"{out} already exists; choose another --out.", err=True)
+        raise typer.Exit(2) from exc
+    pairs = draft_pairs(validated.items)
+    count = sum(map(len, pairs.values()))
+    typer.echo(f"Wrote {out}: {count} draft items, {len(pairs)} pairs")

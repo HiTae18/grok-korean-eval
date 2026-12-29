@@ -21,6 +21,7 @@ Run the tests and `gke validate` before committing.
 - `src/grok_korean_eval/runner.py`: collection, writes `raw.jsonl`
 - `src/grok_korean_eval/scoring.py`: pure scoring functions, no I/O
 - `src/grok_korean_eval/report.py`: reads `raw.jsonl`, scores it, writes reports
+- `src/grok_korean_eval/review_packet.py`: Markdown packet of draft items for human review
 - `docs/methodology.md`: definitions; update it whenever one changes
 
 ## Rules
