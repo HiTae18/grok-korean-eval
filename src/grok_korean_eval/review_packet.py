@@ -86,6 +86,10 @@ def _pair_lines(pair_id: str, drafts: Sequence[Item]) -> list[str]:
             "**근거**",
             "",
             *_text_lines(item.rationale_ko, "> ", "> "),
+            "",
+            "**근거 (영어)**",
+            "",
+            *_text_lines(item.rationale_en, "> ", "> "),
         ]
     return [*lines, "", "**검수 결과**", "", "- [ ] 승인", "- [ ] 수정 필요"]
 

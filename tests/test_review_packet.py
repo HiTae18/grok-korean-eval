@@ -96,6 +96,22 @@ def test_pair_shows_every_field(packet, pair):
         assert f"**근거**\n\n> {rationale}\n" in body
 
 
+@pytest.mark.parametrize("options", [(), ("--category", "particles")])
+def test_english_rationale_follows_the_korean_one(packet, pair, tmp_path, options):
+    first = {"rationale_ko": "첫 근거", "rationale_en": "First *reason*\nsecond line"}
+    second = {"rationale_ko": "둘째 근거", "rationale_en": "Other reason"}
+    rows = pair("p1", first=first, **second)
+    text = read(packet(rows, tmp_path / "p.md", *options))
+    bodies = text.split("\n#### ")[1:]
+    assert len(bodies) == 2
+    for body, korean, english in (
+        (bodies[0], "첫 근거", "First \\*reason\\*\\\n> second line"),
+        (bodies[1], "둘째 근거", "Other reason"),
+    ):
+        assert f"**근거**\n\n> {korean}\n\n**근거 (영어)**\n\n> {english}\n" in body
+        assert body.count("**근거 (영어)**") == 1
+
+
 def test_special_characters_and_line_breaks_survive(packet, pair):
     first = {
         "prompt_ko": "첫 줄 *강조* <b>태그</b>\r\n\n# 제목\n- 목록\n1. 번호\n===\n    들여  쓰기",

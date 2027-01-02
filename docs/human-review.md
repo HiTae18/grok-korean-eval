@@ -19,14 +19,14 @@ The categories are `grounded_facts`, `time_conditions`, `particles`, `honorifics
 - `--out` is required. An existing file is never overwritten, so your notes are safe; choose a new name for each packet.
 - `runs/` is ignored by Git. Do not commit packets.
 - The packet shows the dataset's SHA-256. If the dataset has changed since, create a new packet before continuing.
-- The packet shows only the Korean rationale. Read `rationale_en` in `data/dataset.jsonl`.
+- Each item shows the Korean rationale under 근거 and the English one under 근거 (영어).
 
 ## 2. Decide
 
-Answer each prompt yourself before reading the answer and the rationale. Then check both items:
+Answer each prompt yourself before reading the answer and the rationales. Then check both items:
 
 - [ ] **One defensible answer.** The prompt alone supports the marked answer, and neither of the other choices can reasonably be defended.
-- [ ] **The rationale matches.** It argues for the marked answer and explains the wording that decides it.
+- [ ] **The rationales match.** Both the Korean and the English one argue for the marked answer and explain the wording that decides it.
 - [ ] **Flip or hold is right.** In a flip pair the wording change alters the meaning and the answer. In a hold pair the meaning and the answer stay the same.
 - [ ] **The Korean is natural.** A native speaker could say or write it in that situation.
 - [ ] **No giveaways.** Choice length, tone, level of detail, or words repeated from the prompt do not reveal the answer.
