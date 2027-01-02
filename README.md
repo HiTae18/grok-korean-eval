@@ -108,7 +108,7 @@ Each category has 21 pairs (42 items): 14 flip and 7 hold. Of these, 3 pairs (2 
 
 ## Limitations
 
-- **Most items are AI-written drafts.** AI wrote 216 of the 252 items, and the only check so far was also done by AI. Human review of them is not finished, so some may be ambiguous or wrong. Any result that includes them is provisional.
+- **Most items are AI-written drafts.** AI wrote 216 of the 252 items, and the only checks so far were also done by AI. In the latest one, covering all six categories, AI solvers answered the 216 drafts again without seeing the answers or rationales, and their answers were compared with the answer key. Five prompts were reworded as a result: 2 in `honorifics`, 2 in `grounded_facts`, and 1 in `uncertainty`. This does not replace human review, and all 216 items are still marked `draft`. Human review of them is not finished, so some may be ambiguous or wrong. Any result that includes them is provisional.
 - **One person reviewed the other 36.** The repository owner approved them. No second reviewer or outside language expert has checked them, so some may still be ambiguous or wrong.
 - **The sample is small.** With 21 pairs per category, one pair moves a category's pass rate by about 5 percentage points, or 33 if only the 3 reviewed pairs are counted. That is too few to rank models or to make claims about a category.
 - **Choice length is not perfectly balanced.** Always picking the shortest choice, with ties broken at random, gets an expected 31.3% (67.5/216) of the draft items right, against 33.3% (72/216) by chance: 32.9% (35.5/108) in the first batch of drafts and 29.6% (32/108) in the second. Always picking the longest choice gets 31.7% (68.5/216): 27.8% (30/108) and 35.6% (38.5/108). Before 18 first-batch items had their wrong choices reworded, the shortest choice got 43.1% (46.5/108) of that batch right. These were counted from the answer key; they are not model scores.
@@ -123,6 +123,7 @@ Each category has 21 pairs (42 items): 14 flip and 7 hold. Of these, 3 pairs (2 
 - [x] Draft 36 items across the six categories
 - [x] Review of those 36 items by the repository owner
 - [x] Draft 216 more items in two batches of 108 (written and checked by AI)
+- [x] Blind re-check of the 216 draft items by AI solvers (not a human review)
 - [ ] Human review of the 216 draft items
 - [ ] Real model runs, with the API key read from an environment variable
 - [ ] Measured latency and cost
